@@ -1,0 +1,24 @@
+{
+  "name": "FL Songs",
+  "short_name": "FL Songs",
+  "description": "Heard a song? Tap Listen and keep it in your list.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14121a",
+  "theme_color": "#14121a",
+  "icons": [
+    { "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Listen now",
+      "short_name": "Listen",
+      "description": "Start recording and identify the song playing",
+      "url": "/?listen=1",
+      "icons": [{ "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

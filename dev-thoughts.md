@@ -1,0 +1,1 @@
+An App or extension that starts when user opts to and find the song whichever is being played and make a list of it in a file or add in a default file.. in broader scope it will classify mood if required on basis of user's comfort.

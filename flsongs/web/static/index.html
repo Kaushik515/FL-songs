@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14121a">
+  <title>FL Songs</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icon-192.png">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>FL Songs</h1>
+      <span id="engine" class="pill" title="Recognition backend"></span>
+    </header>
+
+    <section class="listen">
+      <button id="listen" class="big" aria-live="polite">
+        <span class="ring"></span>
+        <span id="listenLabel">Listen</span>
+      </button>
+      <p id="status" class="status" role="status">Tap Listen while the song is playing.</p>
+
+      <div class="row">
+        <label>Where?
+          <select id="place">
+            <option value="">—</option>
+            <option>car</option><option>cafe</option><option>shop</option>
+            <option>party</option><option>radio</option><option>other</option>
+          </select>
+        </label>
+        <label>Clip
+          <select id="seconds">
+            <option value="6">6 s</option>
+            <option value="9">9 s</option>
+            <option value="12" selected>12 s</option>
+          </select>
+        </label>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="autoListen">
+        Start listening when the app opens (for "Hey Google, open FL Songs")
+      </label>
+    </section>
+
+    <section id="result" class="card hidden"></section>
+
+    <details class="card">
+      <summary>Add manually</summary>
+      <form id="manual">
+        <input id="mTitle" placeholder="Title" required maxlength="200">
+        <input id="mArtist" placeholder="Artist" maxlength="200">
+        <button type="submit">Add</button>
+      </form>
+    </details>
+
+    <section>
+      <h2>My list <span id="count" class="muted"></span></h2>
+      <ol id="songs" reversed></ol>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
