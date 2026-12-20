@@ -9,7 +9,9 @@ phone / laptop browser ──(12 s mic clip)──▶ FastAPI server ──▶ R
                                                   └─▶ SongStore (Markdown today, DB later)
 ```
 
-## Quick start (laptop, offline mock)
+## Quick start (laptop)
+
+Tested with Python 3.14 on Windows.
 
 ```powershell
 python -m venv .venv
@@ -17,7 +19,9 @@ python -m venv .venv
 copy .env.example .env
 .venv\Scripts\python -m flsongs serve
 ```
-Open http://localhost:8000. With `FLSONGS_RECOGNIZER=mock` every clip "matches" a test song: this is for trying the flow without sending any audio anywhere.
+Open http://localhost:8000. By default the app uses AudD with its free public `test` token (about 10 recognitions a day), so each clip you record is sent to AudD. To try the flow offline instead, set `FLSONGS_RECOGNIZER=mock` in `.env`: every clip then "matches" a test song and no audio leaves your machine.
+
+`.env` (your keys and access code), `data/` (your song list) and `certs/` are git-ignored and never committed.
 
 ## Real recognition
 
@@ -36,7 +40,7 @@ AudD's response and error formats were checked against the live API on 2026-12-2
 
 Chrome only allows the microphone on **HTTPS** (or localhost). Two options:
 
-**A. Same Wi-Fi / phone hotspot, self-signed HTTPS (works today)**
+**A. Same Wi-Fi / phone hotspot, self-signed HTTPS**
 ```powershell
 .venv\Scripts\python -m flsongs serve --https --host 0.0.0.0
 ```
@@ -60,16 +64,16 @@ Open the printed `https://…trycloudflare.com` address on the phone, then Chrom
 
 ## Hands-free in the car (free)
 
-- **"Hey Google, open FL Songs"** opens the installed app. With *Start listening when the app opens* ticked (the default), it starts recording immediately.
+- **"Hey Google, open FL Songs"** should open the installed app (not yet tested; behaviour depends on your phone and whether it uses Google Assistant or Gemini). With *Start listening when the app opens* ticked (the default), it starts recording immediately.
 - **"Listen now" shortcut**: long-press the app icon → *Listen now* (you can drag it to the home screen as its own button).
 - The first time, tap **Listen** once and allow the microphone. After that, auto-listen works without a tap.
 - Google's own song recognition can't be used: Google provides no public API for it.
 
+Tips: turn the volume up a bit, hold the phone near a speaker, and use the 12 s clip. The page turns off echo cancellation and noise suppression so the music isn't filtered out.
+
 ## What it costs
 
 Everything here is free except recognition beyond AudD's free allowance. With no token, the app uses AudD's public `test` token: about 10 recognitions a day, free. A new AudD account adds a free trial (300 requests / 14 days, per their pricing page in Dec 2026). The app never pays for anything by itself. When the free requests run out, AudD returns an error and you can still **Add manually**.
-
-Tips for the car: turn the volume up a bit, hold the phone near a speaker, and use the 12–18 s clip. The page turns off echo cancellation and noise suppression so the music isn't filtered out.
 
 ## CLI
 
@@ -85,14 +89,14 @@ Tips for the car: turn the volume up a bit, hold the phone near a speaker, and u
 ```
 - 2026-12-20 17:10 — **Title** — Artist _(Album)_ · 📍 car · mood: chill · [link](…) <!-- {json} -->
 ```
-The hidden `<!-- json -->` on each line lets the app read the file back reliably (mood edits, exports, a later move to a database). Edit the visible text freely, but keep the comment.
+The app reads only the hidden `<!-- json -->` on each line, which keeps the file reliable to parse (mood edits, exports, a later move to a database). The visible text is for reading: edits there are ignored by the app and overwritten when you change that song's mood. Don't delete the comment.
 
-## Extending tomorrow
+## Extending
 
 - **New recognizer**: subclass `flsongs.recognizers.base.Recognizer` and register it in `recognizers/__init__.py`.
 - **Auto mood**: implement `flsongs.mood.MoodClassifier.classify(song, audio)` and register it in `build_mood_classifier`, then set `FLSONGS_MOOD=<name>`. Manual tags always win over the classifier.
 - **Other storage** (SQLite, Google Sheet, Spotify playlist): implement `flsongs.storage.SongStore`.
-- **Native Android app**: the JSON API (`/api/identify`, `/api/songs`, `/api/songs/{i}/mood`) is the contract. A Kotlin/Flutter client can reuse it unchanged.
+- **Native Android app**: the JSON API (`/api/identify`, `/api/songs`, `/api/songs/{i}/mood`) is the contract. A Kotlin/Flutter client can call the same endpoints, sending the access code in the `X-Access-Token` header.
 
 ## Tests
 
