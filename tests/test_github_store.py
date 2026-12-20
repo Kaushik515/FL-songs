@@ -34,6 +34,7 @@ class FakeGitHub:
             b64 = "\n".join(b64[i:i + 60] for i in range(0, len(b64), 60))  # GitHub wraps lines
             return httpx.Response(200, json={"content": b64, "sha": self.sha, "encoding": "base64"})
         body = json.loads(req.content)
+        self.last_put = body
         if self.conflict_next_put:
             self.conflict_next_put = False
             self._external_edit()
@@ -89,6 +90,17 @@ def test_conflict_rereads_and_keeps_both_changes(gh):
     gh.conflict_next_put = True
     store.add(Song(title="Two", artist="B"))
     assert [s.title for s in make_store(gh).all()] == ["One", "Edited elsewhere", "Two"]
+
+
+def test_commit_identity_sent_only_when_configured(gh):
+    make_store(gh).add(Song(title="One", artist="A"))
+    assert "author" not in gh.last_put and "committer" not in gh.last_put
+
+    client = httpx.Client(transport=httpx.MockTransport(gh.handler))
+    s = GitHubSongStore("tok123", "me/data", client=client, cache_seconds=0,
+                        commit_name="Me", commit_email="me@example.com")
+    s.add(Song(title="Two", artist="B"))
+    assert gh.last_put["author"] == gh.last_put["committer"] == {"name": "Me", "email": "me@example.com"}
 
 
 def test_bad_token_is_a_clear_error(gh):

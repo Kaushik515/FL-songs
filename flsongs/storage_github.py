@@ -34,7 +34,8 @@ class _Conflict(Exception):
 
 class GitHubSongStore(TextSongStore):
     def __init__(self, token: str, repo: str, path: str = "songs.md", branch: str = "main",
-                 cache_seconds: float = 30.0, client: Optional[httpx.Client] = None):
+                 cache_seconds: float = 30.0, client: Optional[httpx.Client] = None,
+                 commit_name: str = "", commit_email: str = ""):
         if not token or not repo or "/" not in repo:
             raise ValueError("GITHUB_TOKEN and FLSONGS_GITHUB_REPO (owner/repo) must be set for FLSONGS_STORAGE=github")
         super().__init__()
@@ -48,6 +49,9 @@ class GitHubSongStore(TextSongStore):
             "X-GitHub-Api-Version": "2022-11-28",
             "User-Agent": "fl-songs",
         }
+        # Optional commit identity. Without it GitHub attributes commits to the token's owner.
+        self._identity = ({"name": commit_name or commit_email, "email": commit_email}
+                          if commit_email else None)
         self._text: Optional[str] = None
         self._sha: Optional[str] = None
         self._fetched_at = 0.0
@@ -92,6 +96,8 @@ class GitHubSongStore(TextSongStore):
                 "content": base64.b64encode(text.encode("utf-8")).decode("ascii")}
         if self._sha:
             body["sha"] = self._sha
+        if self._identity:
+            body["author"] = body["committer"] = self._identity
         r = self._request("PUT", json=body)
         if r.status_code in (409, 422):
             raise _Conflict()

@@ -25,5 +25,9 @@ services:
         sync: false              # fine-grained token: that repo only, Contents read+write
       - key: FLSONGS_ACCESS_TOKEN
         sync: false              # the code your phone asks for (required: the URL is public)
+      - key: FLSONGS_COMMIT_NAME
+        sync: false              # optional: name on the app's commits to the data repo
+      - key: FLSONGS_COMMIT_EMAIL
+        sync: false              # optional: email on those commits (kept out of this file)
       - key: AUDD_API_TOKEN
         sync: false              # leave empty to use AudD's free "test" token (~10/day)

@@ -27,6 +27,8 @@ class Settings:
     github_repo: str = ""               # owner/repo (keep it private)
     github_path: str = "songs.md"
     github_branch: str = "main"
+    commit_name: str = ""               # optional author for the app's GitHub commits
+    commit_email: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -46,4 +48,6 @@ class Settings:
             github_repo=e("FLSONGS_GITHUB_REPO", "").strip(),
             github_path=e("FLSONGS_GITHUB_PATH", "songs.md").strip(),
             github_branch=e("FLSONGS_GITHUB_BRANCH", "main").strip(),
+            commit_name=e("FLSONGS_COMMIT_NAME", "").strip(),
+            commit_email=e("FLSONGS_COMMIT_EMAIL", "").strip(),
         )

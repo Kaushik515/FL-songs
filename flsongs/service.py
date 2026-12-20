@@ -21,7 +21,8 @@ def build_store(s: Settings) -> SongStore:
         return MarkdownSongStore(s.songs_file)
     if s.storage == "github":
         from .storage_github import GitHubSongStore
-        return GitHubSongStore(s.github_token, s.github_repo, s.github_path, s.github_branch)
+        return GitHubSongStore(s.github_token, s.github_repo, s.github_path, s.github_branch,
+                               commit_name=s.commit_name, commit_email=s.commit_email)
     raise ValueError(f"Unknown FLSONGS_STORAGE '{s.storage}' (use file or github)")
 
 

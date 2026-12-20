@@ -80,6 +80,7 @@ Render's free plan gives a permanent `https://<name>.onrender.com` address. Trad
    | `GITHUB_TOKEN` | the token from step 2 |
    | `FLSONGS_ACCESS_TOKEN` | a code of your choice (anyone with the URL could otherwise use your quota) |
    | `AUDD_API_TOKEN` | your AudD token, or leave empty for the free test token |
+   | `FLSONGS_COMMIT_NAME` / `FLSONGS_COMMIT_EMAIL` | optional: name and email shown on the app's song commits (otherwise GitHub uses the token owner's account) |
 4. Wait for the deploy, open `https://<name>.onrender.com/api/info` to check, then install it on the phone from that address (Chrome → ⋮ → *Install app*).
 
 Every push to `main` redeploys automatically. To hide the wake-up delay, the app opens instantly from the phone's cache, starts recording right away, and wakes the server at the same moment.
