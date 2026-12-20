@@ -49,6 +49,16 @@ def create_app(settings: Optional[Settings] = None, service: Optional[SongServic
 
     app = FastAPI(title="FL Songs", docs_url=None, redoc_url=None)
 
+    try:
+        from ..storage_github import GitHubStoreError
+
+        @app.exception_handler(GitHubStoreError)
+        async def storage_failed(_req, exc: GitHubStoreError):
+            log.error("storage failed: %s", exc)
+            return JSONResponse(status_code=502, content={"detail": f"Saving the list failed: {exc}"})
+    except ImportError:  # pragma: no cover
+        pass
+
     def check_token(x_access_token: str = Header(default="")) -> None:
         # Optional shared code so other devices on the same Wi-Fi can't write to your list.
         if access_token and not hmac.compare_digest(x_access_token, access_token):

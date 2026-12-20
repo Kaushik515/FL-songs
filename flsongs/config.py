@@ -22,6 +22,11 @@ class Settings:
     acr_access_key: str = ""
     acr_access_secret: str = ""
     max_clip_bytes: int = 5 * 1024 * 1024
+    storage: str = "file"               # file | github
+    github_token: str = ""
+    github_repo: str = ""               # owner/repo (keep it private)
+    github_path: str = "songs.md"
+    github_branch: str = "main"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -36,4 +41,9 @@ class Settings:
             acr_host=e("ACRCLOUD_HOST", ""),
             acr_access_key=e("ACRCLOUD_ACCESS_KEY", ""),
             acr_access_secret=e("ACRCLOUD_ACCESS_SECRET", ""),
+            storage=e("FLSONGS_STORAGE", "file").strip().lower(),
+            github_token=e("GITHUB_TOKEN", ""),
+            github_repo=e("FLSONGS_GITHUB_REPO", "").strip(),
+            github_path=e("FLSONGS_GITHUB_PATH", "songs.md").strip(),
+            github_branch=e("FLSONGS_GITHUB_BRANCH", "main").strip(),
         )

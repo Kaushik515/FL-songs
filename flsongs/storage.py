@@ -65,42 +65,72 @@ def _parse(line: str) -> Optional[Song]:
         return None
 
 
-class MarkdownSongStore(SongStore):
-    def __init__(self, path: Path):
-        self.path = Path(path)
+def _append(text: str, song: Song) -> str:
+    text = text or HEADER
+    if not text.endswith("\n"):
+        text += "\n"
+    return text + _render(song) + "\n"
+
+
+def _with_mood(text: str, index: int, mood: Optional[str]) -> tuple[str, Song]:
+    """Return text with the index-th song line (0-based, file order) re-rendered with a new mood."""
+    lines = text.splitlines()
+    seen = -1
+    for i, line in enumerate(lines):
+        song = _parse(line)
+        if song is None:
+            continue
+        seen += 1
+        if seen == index:
+            song.mood = mood
+            lines[i] = _render(song)
+            return "\n".join(lines) + "\n", song
+    raise IndexError(index)
+
+
+class TextSongStore(SongStore):
+    """A store whose whole list is one Markdown text blob. Subclasses only load/save text,
+    so the line format stays identical whether it lives on disk or in a GitHub repo."""
+
+    def __init__(self) -> None:
         self._lock = threading.Lock()
 
-    def _ensure(self) -> None:
-        if not self.path.exists():
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(HEADER, encoding="utf-8")
+    @abstractmethod
+    def _load(self) -> str:
+        """Current text ('' if the list doesn't exist yet)."""
+
+    @abstractmethod
+    def _save(self, text: str, message: str) -> None: ...
+
+    def _update(self, fn, message: str):
+        """Apply fn(text) -> (new_text, result) under the lock and save. Subclasses may retry."""
+        with self._lock:
+            new_text, result = fn(self._load())
+            self._save(new_text, message)
+            return result
 
     def add(self, song: Song) -> None:
-        with self._lock:
-            self._ensure()
-            with self.path.open("a", encoding="utf-8") as f:
-                f.write(_render(song) + "\n")
+        self._update(lambda t: (_append(t, song), None), f"Add {song.artist} - {song.title}")
 
     def all(self) -> List[Song]:
-        if not self.path.exists():
-            return []
-        return [s for s in map(_parse, self.path.read_text(encoding="utf-8").splitlines()) if s]
+        return [s for s in map(_parse, self._load().splitlines()) if s]
 
     def set_mood(self, index: int, mood: Optional[str]) -> Song:
-        """Rewrite the index-th song line (0-based, file order) with a new mood."""
-        with self._lock:
-            lines = self.path.read_text(encoding="utf-8").splitlines()
-            seen = -1
-            for i, line in enumerate(lines):
-                song = _parse(line)
-                if song is None:
-                    continue
-                seen += 1
-                if seen == index:
-                    song.mood = mood
-                    lines[i] = _render(song)
-                    tmp = self.path.with_suffix(".tmp")
-                    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
-                    tmp.replace(self.path)  # atomic swap so a crash can't truncate the list
-                    return song
-            raise IndexError(index)
+        return self._update(lambda t: _with_mood(t, index, mood), f"Set mood of song {index} to {mood or 'none'}")
+
+
+class MarkdownSongStore(TextSongStore):
+    """Local file (default). Fine on a laptop; NOT on Render's free plan, whose disk is wiped on restart."""
+
+    def __init__(self, path: Path):
+        super().__init__()
+        self.path = Path(path)
+
+    def _load(self) -> str:
+        return self.path.read_text(encoding="utf-8") if self.path.exists() else ""
+
+    def _save(self, text: str, message: str) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(self.path)  # atomic swap so a crash can't truncate the list

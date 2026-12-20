@@ -1,0 +1,29 @@
+# Render Blueprint: free web service. Secrets are NOT stored here: values marked
+# `sync: false` are asked for in the Render dashboard when you create the Blueprint.
+services:
+  - type: web
+    name: fl-songs
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m flsongs serve --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/info
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.0"          # same version the tests ran on
+      - key: FLSONGS_RECOGNIZER
+        value: audd
+      - key: FLSONGS_STORAGE
+        value: github            # free disk is wiped on restart, so keep the list in GitHub
+      - key: FLSONGS_GITHUB_PATH
+        value: songs.md
+      - key: FLSONGS_GITHUB_BRANCH
+        value: main
+      - key: FLSONGS_GITHUB_REPO
+        sync: false              # e.g. Kaushik515/FL-songs-data (private)
+      - key: GITHUB_TOKEN
+        sync: false              # fine-grained token: that repo only, Contents read+write
+      - key: FLSONGS_ACCESS_TOKEN
+        sync: false              # the code your phone asks for (required: the URL is public)
+      - key: AUDD_API_TOKEN
+        sync: false              # leave empty to use AudD's free "test" token (~10/day)

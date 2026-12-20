@@ -16,6 +16,15 @@ from .storage import MarkdownSongStore, SongStore
 log = logging.getLogger(__name__)
 
 
+def build_store(s: Settings) -> SongStore:
+    if s.storage == "file":
+        return MarkdownSongStore(s.songs_file)
+    if s.storage == "github":
+        from .storage_github import GitHubSongStore
+        return GitHubSongStore(s.github_token, s.github_repo, s.github_path, s.github_branch)
+    raise ValueError(f"Unknown FLSONGS_STORAGE '{s.storage}' (use file or github)")
+
+
 @dataclass
 class Result:
     status: str               # "added" | "duplicate" | "no_match"
@@ -30,7 +39,7 @@ class SongService:
 
     @classmethod
     def from_settings(cls, s: Settings) -> "SongService":
-        return cls(build_recognizer(s), MarkdownSongStore(s.songs_file),
+        return cls(build_recognizer(s), build_store(s),
                    build_mood_classifier(s.mood_classifier), s.dedupe_minutes)
 
     def _is_duplicate(self, song: Song) -> bool:

@@ -86,14 +86,21 @@ async function toWav(blob) {
   }
 }
 
+// Free hosting sleeps when idle and takes up to ~1 min to wake. Poke it the moment
+// recording starts, so most of the wake-up happens during the 12 s clip.
+function wakeServer() {
+  fetch("/api/info", { cache: "no-store" }).catch(() => {});
+}
+
 async function onListen() {
   if (busy) return;
   busy = true;
+  wakeServer();
   const btn = $("listen");
   btn.classList.add("recording"); btn.disabled = true; $("listenLabel").textContent = "…";
   try {
     const blob = await toWav(await recordClip(parseInt($("seconds").value, 10)));
-    $("status").textContent = "Identifying…";
+    $("status").textContent = "Identifying… (the first try after a break can take up to a minute)";
     const ext = blob.type.includes("wav") ? "wav" : blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
     const fd = new FormData();
     fd.append("audio", blob, `clip.${ext}`);
@@ -204,13 +211,14 @@ async function maybeAutoListen() {
 }
 
 (async () => {
+  // Start auto-listen first: don't make the user wait for a sleeping server to answer.
+  maybeAutoListen();
   try {
     const info = await api("/api/info");
     MOODS = info.moods;
     $("engine").textContent = info.recognizer;
     await loadSongs();
-  } catch (e) { $("status").textContent = "⚠ " + e.message; }
-  maybeAutoListen();
+  } catch (e) { if (!busy) $("status").textContent = "⚠ " + e.message; }
   if ("serviceWorker" in navigator && window.isSecureContext) {
     navigator.serviceWorker.register("/sw.js").catch(() => {}); // fails silently on self-signed certs
   }

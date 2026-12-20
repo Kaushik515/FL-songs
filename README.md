@@ -62,6 +62,28 @@ cloudflared tunnel --protocol http2 --url http://localhost:8000
 `--protocol http2` is needed on networks that block QUIC (UDP). Without it the tunnel shows "Failed to dial a quic connection" and the address returns error 1033.
 Open the printed `https://…trycloudflare.com` address on the phone, then Chrome → ⋮ → *Install app*. The address changes every time you restart the tunnel, and the laptop must stay on and online.
 
+**C. Render (free, permanent address, laptop can be off)** (see [Deploy to Render](#deploy-to-render-free))
+
+## Deploy to Render (free)
+
+Render's free plan gives a permanent `https://<name>.onrender.com` address. Trade-offs (per Render's docs, Dec 2026; check current terms): the server sleeps after 15 min without traffic and takes up to ~1 min to wake, and its disk is wiped on every restart or deploy. So on Render the list is stored as `songs.md` in a **private GitHub repo** (one commit per song) instead of on disk.
+
+1. **Data repo:** on GitHub create a new **private** repo, e.g. `FL-songs-data`, and tick **Add a README file** so its `main` branch exists.
+2. **Token:** GitHub → Settings → Developer settings → *Fine-grained personal access tokens* → *Generate new token*.
+   - Repository access: **Only select repositories** → `FL-songs-data`.
+   - Permissions → Repository → **Contents: Read and write** (nothing else).
+   - Pick an expiry date; you'll need to replace the token when it expires.
+3. **Render:** sign up at render.com with GitHub → *New* → *Blueprint* → pick this repo. Render reads `render.yaml` and asks for:
+   | Variable | Value |
+   |---|---|
+   | `FLSONGS_GITHUB_REPO` | `<your-user>/FL-songs-data` |
+   | `GITHUB_TOKEN` | the token from step 2 |
+   | `FLSONGS_ACCESS_TOKEN` | a code of your choice (anyone with the URL could otherwise use your quota) |
+   | `AUDD_API_TOKEN` | your AudD token, or leave empty for the free test token |
+4. Wait for the deploy, open `https://<name>.onrender.com/api/info` to check, then install it on the phone from that address (Chrome → ⋮ → *Install app*).
+
+Every push to `main` redeploys automatically. To hide the wake-up delay, the app opens instantly from the phone's cache, starts recording right away, and wakes the server at the same moment.
+
 ## Hands-free in the car (free)
 
 - **"Hey Google, open FL Songs"** should open the installed app (not yet tested; behaviour depends on your phone and whether it uses Google Assistant or Gemini). With *Start listening when the app opens* ticked (the default), it starts recording immediately.
@@ -95,7 +117,7 @@ The app reads only the hidden `<!-- json -->` on each line, which keeps the file
 
 - **New recognizer**: subclass `flsongs.recognizers.base.Recognizer` and register it in `recognizers/__init__.py`.
 - **Auto mood**: implement `flsongs.mood.MoodClassifier.classify(song, audio)` and register it in `build_mood_classifier`, then set `FLSONGS_MOOD=<name>`. Manual tags always win over the classifier.
-- **Other storage** (SQLite, Google Sheet, Spotify playlist): implement `flsongs.storage.SongStore`.
+- **Other storage** (SQLite, Google Sheet, Spotify playlist): implement `flsongs.storage.SongStore` (or `TextSongStore` if it's just text, like the built-in file and GitHub stores) and register it in `build_store` (`flsongs/service.py`).
 - **Native Android app**: the JSON API (`/api/identify`, `/api/songs`, `/api/songs/{i}/mood`) is the contract. A Kotlin/Flutter client can call the same endpoints, sending the access code in the `X-Access-Token` header.
 
 ## Tests

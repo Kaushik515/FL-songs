@@ -80,7 +80,9 @@ def cmd_serve(a: argparse.Namespace) -> int:
         cert, key = ensure_self_signed(ip)
         ssl = {"ssl_certfile": str(cert), "ssl_keyfile": str(key)}
     scheme = "https" if a.https else "http"
-    print(f"\n  FL Songs  · recognizer={settings.recognizer} · list={settings.songs_file}")
+    where = (f"github:{settings.github_repo}/{settings.github_path}" if settings.storage == "github"
+             else str(settings.songs_file))
+    print(f"\n  FL Songs  · recognizer={settings.recognizer} · list={where}")
     print(f"  Laptop : {scheme}://localhost:{port}")
     if a.host == "0.0.0.0":
         print(f"  Phone  : {scheme}://{ip}:{port}   (same Wi-Fi/hotspot{'; accept the certificate warning' if a.https else ''})")
